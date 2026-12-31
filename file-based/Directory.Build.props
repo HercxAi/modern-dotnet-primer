@@ -1,0 +1,7 @@
+<Project>
+  <!-- File-based apps inherit repo-wide analysis settings; keep them warning-clean without failing the primer build. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CA2266</NoWarn>
+  </PropertyGroup>
+</Project>
