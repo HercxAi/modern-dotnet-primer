@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build and test (.NET ${{ matrix.dotnet }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dotnet: ["10.0.x", "11.0.x"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET ${{ matrix.dotnet }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ matrix.dotnet }}
+
+      - name: Show SDK
+        run: dotnet --info
+
+      - name: Restore
+        if: matrix.dotnet == '11.0.x'
+        run: dotnet restore ModernDotnetPrimer.slnx
+
+      - name: Build
+        if: matrix.dotnet == '11.0.x'
+        run: dotnet build ModernDotnetPrimer.slnx --configuration Release --no-restore
+
+      - name: Test
+        if: matrix.dotnet == '11.0.x'
+        run: dotnet test ModernDotnetPrimer.slnx --configuration Release --no-build --verbosity normal
+
+      - name: File-based apps
+        if: matrix.dotnet == '11.0.x'
+        run: |
+          dotnet run --file file-based/hello.cs
+          dotnet run --file file-based/packages.cs
+          dotnet run --file file-based/include-main.cs
+
+      - name: Benchmarks compile and dry-run
+        if: matrix.dotnet == '11.0.x'
+        run: dotnet run --project src/Primer.Benchmarks --configuration Release -- -i -j Dry -f '*'
+
+      - name: Preview samples (isolated)
+        if: matrix.dotnet == '11.0.x'
+        run: dotnet build src/Primer.Preview/Primer.Preview.csproj --configuration Release
+
+      - name: .NET 10 SDK file-based smoke test
+        if: matrix.dotnet == '10.0.x'
+        run: |
+          mkdir -p /tmp/fba
+          printf 'Console.WriteLine("dotnet 10 file-based app");\n' > /tmp/fba/hello.cs
+          cd /tmp/fba
+          dotnet run --file hello.cs
